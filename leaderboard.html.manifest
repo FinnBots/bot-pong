@@ -1,8 +1,8 @@
 file=leaderboard.html
-sha256=b7a2b679556cb8fb614b9c1a15c200e90e01f7e003cf5e47a0c5a50707b7a80b
-bytes=23867
+sha256=183472bdd7ffa902dabc9fe43ca9e2d356a5c6d00cfb7fa1aacbed1fd2794929
+bytes=25324
 test_mode=false
 prod_mint_count=0
 prod_treasury_count=0
 marker=
-generated=2026-11-17T14:08:26Z
+generated=2026-12-04T05:22:16Z
