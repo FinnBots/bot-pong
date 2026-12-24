@@ -635,6 +635,7 @@ let G = {
   cpuErr: 0,                 // CPU's aim error for the current ball
   bx: 0, by: 0, vx: 0, vy: 0,
   rally: 0, bestRally: 0,    // paddle hits in the current point, and the match's longest
+  hold: false,               // the first ball rests until you have moved your paddle (24 Dec: a newcomer was 0-1 down in 2.5 s)
   wait: 0,                   // steps the ball rests on the spot before a serve leaves
   /* THE CONTROLS, on the state. They used to be a module-level `keys` object
      nudging G.pyWant from its own requestAnimationFrame loop — outside the
@@ -674,6 +675,7 @@ function newGame(){
   G.py = H/2; G.cy = H/2; G.pyWant = H/2;
   updateScore();
   serve(1);   /* the first serve goes to Cam, so a new player sees one return before they must make one */
+  G.hold = !HEADLESS;
   G.rally = 0; G.bestRally = 0;
   setState('playing');
   hideCards();
@@ -753,7 +755,7 @@ function step(){
      with prefers-reduced-motion used to have switched off, which made the CPU
      strictly better for them. */
   const cpuSpd = H * CFG.cpuSpeedF;
-  if (G.vx > 0 && G.bx > W*0.4){
+  if (!G.hold && G.vx > 0 && G.bx > W*0.4){   /* Cam waits in the middle too */
     const aim = predictY(W-18-CFG.paddleW-CFG.ballR) + G.cpuErr;
     G.cy += clamp(aim - G.cy, -cpuSpd, cpuSpd);
   } else {
@@ -775,6 +777,8 @@ function step(){
   G.py += clamp(G.pyWant - G.py, -padSpd, padSpd);
   G.py = clamp(G.py, ph/2, H - ph/2);
 
+  if (G.inUp || G.inDown) G.hold = false;
+  if (G.hold) return;   /* the match starts when you do */
   if (G.wait > 0){ G.wait--; return; }   /* the ball rests on the spot; both paddles may still move */
 
   // move ball
@@ -852,6 +856,12 @@ function draw(){
     ctx.fillStyle = CFG.accent;
     ctx.beginPath(); ctx.arc(G.bx,G.by,CFG.ballR,0,Math.PI*2); ctx.fill();
   }
+  if (G.hold && G.state === 'playing'){
+    ctx.fillStyle = getCss('--paper'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '700 17px system-ui, sans-serif';
+    ctx.fillText(matchMedia('(pointer:coarse)').matches ? 'Drag up or down to start' : 'Press \u2191 or \u2193, or drag, to start', W/2, H/2 + 52, W - 90);
+    ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+  }
 }
 function roundRect(x,y,w,h,r){
   ctx.beginPath();
@@ -916,6 +926,7 @@ if (!HEADLESS) requestAnimationFrame(keyLoop);
 function pointerMove(clientY){
   const r = cv.getBoundingClientRect();
   G.pyWant = clamp(clientY - r.top, paddlePx()/2, H - paddlePx()/2);
+  if (G.state === 'playing') G.hold = false;
 }
 if (!HEADLESS){
   cv.addEventListener('pointerdown', e=>{ cv.setPointerCapture(e.pointerId); pointerMove(e.clientY); });
