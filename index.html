@@ -831,18 +831,29 @@ function draw(){
   ctx.clearRect(0,0,W,H);
   // court
   ctx.fillStyle = getCss('--court'); ctx.fillRect(0,0,W,H);
-  // centre net
-  ctx.strokeStyle = getCss('--line'); ctx.lineWidth = 2;
-  ctx.setLineDash([8,10]); ctx.beginPath();
-  ctx.moveTo(W/2,0); ctx.lineTo(W/2,H); ctx.stroke(); ctx.setLineDash([]);
+  /* THE LOOK (26 Dec 2026): a lit table, robot bats, a trail behind the bead. Drawing only. */
+  /* the table is painted once per size, then copied: repainting it every frame cost half the frames on a laptop */
+  if (!draw.table || draw.table.w0 !== W || draw.table.h0 !== H){ const c = draw.table = document.createElement('canvas'), k = Math.min(2, devicePixelRatio||1); c.w0 = W; c.h0 = H; c.width = Math.ceil(W*k); c.height = Math.ceil(H*k); const t = c.getContext('2d'); t.scale(k,k);
+  { const v = t.createRadialGradient(W/2,H/2,20,W/2,H/2,Math.max(W,H)*0.7); v.addColorStop(0,'#24406e'); v.addColorStop(1,'#121a34'); t.fillStyle = v; t.fillRect(0,0,W,H);
+    t.fillStyle = 'rgba(255,255,255,.03)'; for (let x=0;x<W;x+=48) for (let y=(x/48%2)*24;y<H;y+=48) t.fillRect(x,y,24,24);
+    const a = t.createLinearGradient(0,0,W,0); a.addColorStop(0,'rgba(242,160,61,.22)'); a.addColorStop(.3,'rgba(242,160,61,0)'); a.addColorStop(.7,'rgba(127,211,255,0)'); a.addColorStop(1,'rgba(127,211,255,.22)'); t.fillStyle = a; t.fillRect(0,0,W,H); }
+  t.strokeStyle = 'rgba(255,255,255,.30)'; t.lineWidth = 3;
+  t.beginPath(); t.arc(W/2,H/2,Math.min(W,H)*0.17,0,Math.PI*2); t.stroke();
+  t.setLineDash([10,9]); t.beginPath(); t.moveTo(W/2,0); t.lineTo(W/2,H); t.stroke(); t.setLineDash([]);
+  t.strokeStyle = 'rgba(255,255,255,.22)'; t.strokeRect(5,5,W-10,H-10);
+  }
+  ctx.drawImage(draw.table,0,0,W,H);
 
   const ph = paddlePx();
-  // player paddle (accent)
-  ctx.fillStyle = CFG.accent;
-  roundRect(18, G.py-ph/2, CFG.paddleW, ph, 5);
-  // cpu paddle (paper)
-  ctx.fillStyle = getCss('--paper');
-  roundRect(W-18-CFG.paddleW, G.cy-ph/2, CFG.paddleW, ph, 5);
+  const bat = (x,y,c0,c1,c2) => { const g = ctx.createLinearGradient(x,0,x+CFG.paddleW,0); g.addColorStop(0,c0); g.addColorStop(.5,c1); g.addColorStop(1,c2);
+    ctx.save(); ctx.globalAlpha = .22; ctx.fillStyle = c1; roundRect(x-5,y-ph/2-5,CFG.paddleW+10,ph+10,9); ctx.restore(); ctx.fillStyle = g; roundRect(x,y-ph/2,CFG.paddleW,ph,5);
+    ctx.fillStyle = 'rgba(20,14,30,.8)'; roundRect(x+1.5,y-8,CFG.paddleW-3,16,2.5); ctx.fillStyle = '#c8fbff'; ctx.fillRect(x+CFG.paddleW/2-1.6,y-5,3.2,3.6); ctx.fillRect(x+CFG.paddleW/2-1.6,y+1.4,3.2,3.6); };
+  bat(18, G.py, '#ffd79a', CFG.accent, '#b0611a');
+  bat(W-18-CFG.paddleW, G.cy, '#e6f7ff', '#7fd3ff', '#3a7fb0');
+
+  { const tr = draw.trail || (draw.trail = []); if (G.hold || G.state !== 'playing') tr.length = 0; else { tr.push([G.bx,G.by]); if (tr.length > 12) tr.shift(); }
+    if (tr.length > 1 && Math.abs(tr[tr.length-1][0]-tr[tr.length-2][0]) > W*0.2) tr.splice(0,tr.length-1);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) tr.forEach((p,i) => { ctx.globalAlpha = 0.05+0.28*i/tr.length; ctx.fillStyle = CFG.accent; ctx.beginPath(); ctx.arc(p[0],p[1],CFG.ballR*(0.35+0.8*i/tr.length),0,Math.PI*2); ctx.fill(); }); ctx.globalAlpha = 1; }
 
   // ball = Bot #2969, or a disc fallback
   if (camReady){
